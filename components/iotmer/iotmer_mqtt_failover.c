@@ -1510,7 +1510,7 @@ static void worker(void *arg)
             s_need_hard = (s_client && s_client->mqtt != NULL);
             s_restart_mqtt = false;
             fo_unlock();
-            arm_reconnect(reconnect_wait_ms());
+            arm_reconnect(iotmer_mqtt_reconnect_wait_ms(reconnect_wait_ms()));
             continue;
         }
 

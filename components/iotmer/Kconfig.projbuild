@@ -150,6 +150,22 @@ config IOTMER_MQTT_OUTBOX_LIMIT
         low-RAM devices. When the limit is reached, the oldest queued messages are
         deleted by esp-mqtt. 0 keeps the esp-mqtt default (unbounded).
 
+config IOTMER_MQTT_RECONNECT_JITTER_MS
+    int "MQTT reconnect random delay (max ms, 0=disabled)"
+    default 10000
+    range 0 600000
+    help
+        Every MQTT reconnect waits iotmer_config_t.reconnect_delay_ms (or the longer
+        auth-failure backoff) plus a random 0..this value. When a broker restarts, all
+        devices lose the connection at the same moment; the random part spreads their
+        TLS handshakes over this window instead of one instant.
+
+        Average load on the broker is about fleet size / window: 20000 devices over
+        10 s is roughly 2000 connects per second. Raise it for large fleets. A larger
+        value also makes a single device take longer to return after a short drop.
+        0 restores the fixed delay used up to 0.3.6. The first connect after boot is
+        not delayed.
+
 config IOTMER_TLS_MIN_HEAP_GUARD
     int "TLS min contiguous internal heap guard (bytes, 0=disabled)"
     default 0

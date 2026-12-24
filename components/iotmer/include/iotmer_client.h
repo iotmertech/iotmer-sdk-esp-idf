@@ -70,6 +70,11 @@ typedef struct {
     bool tls;
 
     int keepalive_sec;
+    /**
+     * Minimum wait before an MQTT reconnect attempt. The SDK adds a random
+     * 0..CONFIG_IOTMER_MQTT_RECONNECT_JITTER_MS on top so that a fleet does not
+     * reconnect in lockstep after a broker restart.
+     */
     int reconnect_delay_ms;
 
     /**
@@ -200,7 +205,8 @@ struct iotmer_client_s {
     /**
      * After CONNACK auth failure (rc 4/5), reconnect uses this delay (ms) instead of
      * reconnect_delay_ms, doubling up to 5 minutes to avoid broker flapping / bans.
-     * Reset to 0 on successful MQTT_EVENT_CONNECTED.
+     * The random reconnect delay is added on top. Reset to 0 on successful
+     * MQTT_EVENT_CONNECTED.
      */
     uint32_t mqtt_auth_backoff_ms;
 

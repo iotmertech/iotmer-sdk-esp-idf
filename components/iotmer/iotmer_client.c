@@ -20,6 +20,7 @@
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_random.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -58,6 +59,14 @@
  */
 #ifndef CONFIG_IOTMER_MQTT_OUTBOX_LIMIT
 #define CONFIG_IOTMER_MQTT_OUTBOX_LIMIT 16384
+#endif
+
+/*
+ * Upper bound (ms) of the random delay added to every MQTT reconnect wait.
+ * 0 disables it. Fallback for stale build trees, same value as Kconfig.
+ */
+#ifndef CONFIG_IOTMER_MQTT_RECONNECT_JITTER_MS
+#define CONFIG_IOTMER_MQTT_RECONNECT_JITTER_MS 10000
 #endif
 
 #if CONFIG_IOTMER_FIRMWARE_POLL
@@ -535,6 +544,19 @@ static void handle_fragmented_data(iotmer_client_t *client, esp_mqtt_event_handl
     }
 }
 
+/*
+ * A broker restart drops every device at the same moment. Without a random part
+ * the whole fleet would come back, and repeat its TLS handshakes, in lockstep.
+ */
+uint32_t iotmer_mqtt_reconnect_wait_ms(uint32_t base_ms)
+{
+#if CONFIG_IOTMER_MQTT_RECONNECT_JITTER_MS > 0
+    return base_ms + (esp_random() % ((uint32_t)CONFIG_IOTMER_MQTT_RECONNECT_JITTER_MS + 1U));
+#else
+    return base_ms;
+#endif
+}
+
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base,
                                int32_t event_id, void *event_data)
 {
@@ -604,16 +626,17 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base,
         };
         iotmer_mqtt_failover_on_disconnect(client, &step);
         if (step.arm_timer && client->reconnect_timer) {
+            uint32_t wait_ms = iotmer_mqtt_reconnect_wait_ms(step.wait_ms);
             if (client->mqtt_auth_backoff_ms != 0U &&
                 step.wait_ms == client->mqtt_auth_backoff_ms) {
                 ESP_LOGW(TAG, "MQTT disconnected — reconnecting in %" PRIu32 " ms (auth-failure backoff)",
-                         step.wait_ms);
+                         wait_ms);
             } else {
-                ESP_LOGW(TAG, "MQTT disconnected — reconnecting in %" PRIu32 " ms", step.wait_ms);
+                ESP_LOGW(TAG, "MQTT disconnected — reconnecting in %" PRIu32 " ms", wait_ms);
             }
             (void)esp_timer_stop((esp_timer_handle_t)client->reconnect_timer);
             (void)esp_timer_start_once((esp_timer_handle_t)client->reconnect_timer,
-                                       (uint64_t)step.wait_ms * 1000ULL);
+                                       (uint64_t)wait_ms * 1000ULL);
         }
         if (client->cfg.on_disconnected) {
             client->cfg.on_disconnected(client, client->cfg.user_ctx);
@@ -775,6 +798,7 @@ static void reconnect_timer_cb(void *arg)
             uint32_t wait_ms = client->cfg.reconnect_delay_ms > 0
                                    ? (uint32_t)client->cfg.reconnect_delay_ms
                                    : 5000U;
+            wait_ms = iotmer_mqtt_reconnect_wait_ms(wait_ms);
             ESP_LOGW(TAG, "hard reconnect: restart failed (%s) — retrying in %" PRIu32 " ms",
                      esp_err_to_name(e), wait_ms);
             (void)esp_timer_start_once((esp_timer_handle_t)client->reconnect_timer,

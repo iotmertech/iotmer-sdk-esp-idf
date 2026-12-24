@@ -4,6 +4,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Changed
+
+**iotmer**
+
+- MQTT reconnects now wait `reconnect_delay_ms` plus a random 0–`CONFIG_IOTMER_MQTT_RECONNECT_JITTER_MS` (default 10000). Before, every device waited exactly the same time, so a broker restart brought the whole fleet back at once. With default settings a device now returns after 5–15 s instead of 5 s. The random part also applies on top of the auth-failure backoff. Set the option to `0` for the previous behaviour.
+
 ## [0.3.6] - 2026-10-29
 
 ### Added

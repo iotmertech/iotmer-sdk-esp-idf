@@ -137,6 +137,9 @@ typedef struct {
 
 void iotmer_mqtt_failover_on_disconnect(iotmer_client_t *client, iotmer_mqtt_fo_step_t *step);
 
+/** @p base_ms plus a random 0..CONFIG_IOTMER_MQTT_RECONNECT_JITTER_MS. */
+uint32_t iotmer_mqtt_reconnect_wait_ms(uint32_t base_ms);
+
 void iotmer_mqtt_failover_suppress_disconnect(void);
 bool iotmer_mqtt_failover_consume_suppress(void);
 bool iotmer_mqtt_failover_consume_need_hard(void);
