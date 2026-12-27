@@ -4,11 +4,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-24
+
 ### Changed
 
 **iotmer**
 
 - MQTT reconnects now wait `reconnect_delay_ms` plus a random 0–`CONFIG_IOTMER_MQTT_RECONNECT_JITTER_MS` (default 10000). Before, every device waited exactly the same time, so a broker restart brought the whole fleet back at once. With default settings a device now returns after 5–15 s instead of 5 s. The random part also applies on top of the auth-failure backoff. Set the option to `0` for the previous behaviour.
+- Version **0.3.7**. ESP-IDF requirement stays `>=6.0.0,<6.2.0`. Registry pins unchanged: `espressif/cjson` `1.7.19~2`, `espressif/mqtt` `1.0.0`, `espressif/zlib` `1.3.2`.
+- Install snippets and the `tools/iotmer.py` registry scaffold pin `iotmertech/iotmer` to `0.3.7`. `iotmer_ble` stays **0.3.4**.
 
 ## [0.3.6] - 2026-10-29
 

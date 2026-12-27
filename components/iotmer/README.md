@@ -10,7 +10,7 @@ Add to `idf_component.yml`:
 
 ```yaml
 dependencies:
-  iotmertech/iotmer: "0.3.6"
+  iotmertech/iotmer: "0.3.7"
 ```
 
 ```bash
